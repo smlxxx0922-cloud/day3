@@ -221,7 +221,12 @@
         finished = true;
         const value = edit.value.trim();
         if (keep && value) todo.text = value;
-        update();
+        save();
+        // 목록 전체를 다시 그리면 방금 누른 다른 버튼이 사라져 클릭이 무시되므로, 이 항목만 되돌린다
+        textElement.textContent = todo.text;
+        edit.closest('li').querySelector('input[type="checkbox"]')
+          .setAttribute('aria-label', `${todo.text} 완료`);
+        edit.replaceWith(textElement);
       }
 
       edit.addEventListener('keydown', (e) => {
