@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>할일관리앱</title>
+  <style>
+    li.done .text { text-decoration: line-through; }
+  </style>
 </head>
 <body>
   <main>
@@ -35,8 +38,137 @@
   </main>
 
   <script>
-    // 2단계에서 기능을 넣는다. 지금은 Enter/[추가]로 페이지가 새로고침되지 않게만 막는다.
-    document.getElementById('add-form').addEventListener('submit', (e) => e.preventDefault());
+    const KEY = 'todos';
+    const CATEGORIES = ['업무', '개인', '공부'];
+
+    const form = document.getElementById('add-form');
+    const input = document.getElementById('todo-input');
+    const select = document.getElementById('category-select');
+    const filters = document.getElementById('filters');
+    const list = document.getElementById('todo-list');
+
+    let todos = load();
+    let filter = '전체';
+
+    function load() {
+      try {
+        const data = JSON.parse(localStorage.getItem(KEY));
+        return Array.isArray(data) ? data : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function save() {
+      localStorage.setItem(KEY, JSON.stringify(todos));
+    }
+
+    function update() {
+      save();
+      render();
+    }
+
+    function render() {
+      const visible = todos.filter((t) => filter === '전체' || t.category === filter);
+      list.replaceChildren(...visible.map(createItem));
+
+      filters.querySelectorAll('button').forEach((b) => {
+        b.setAttribute('aria-pressed', b.dataset.filter === filter);
+      });
+
+      // 진행률은 필터와 상관없이 전체 할 일 기준
+      const done = todos.filter((t) => t.done).length;
+      const percent = todos.length ? Math.round((done / todos.length) * 100) : 0;
+      document.getElementById('progress-total').textContent =
+        `${done}/${todos.length} 완료(${percent}%)`;
+      document.getElementById('progress-category').textContent = CATEGORIES.map((c) => {
+        const items = todos.filter((t) => t.category === c);
+        return `${c} ${items.filter((t) => t.done).length}/${items.length}`;
+      }).join(' · ');
+    }
+
+    function createItem(todo) {
+      const li = document.createElement('li');
+      li.dataset.category = todo.category;
+      li.classList.toggle('done', todo.done);
+
+      const check = document.createElement('input');
+      check.type = 'checkbox';
+      check.checked = todo.done;
+      check.setAttribute('aria-label', `${todo.text} 완료`);
+      check.addEventListener('change', () => {
+        todo.done = check.checked;
+        update();
+      });
+
+      const text = document.createElement('span');
+      text.className = 'text';
+      text.textContent = todo.text;
+      text.addEventListener('dblclick', () => startEdit(todo, text));
+
+      const category = document.createElement('span');
+      category.className = 'category';
+      category.textContent = todo.category;
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'remove';
+      remove.textContent = '삭제';
+      remove.addEventListener('click', () => {
+        todos = todos.filter((t) => t !== todo);
+        update();
+      });
+
+      li.append(check, ' ', text, ' ', category, ' ', remove);
+      return li;
+    }
+
+    function startEdit(todo, textElement) {
+      const edit = document.createElement('input');
+      edit.type = 'text';
+      edit.className = 'edit';
+      edit.value = todo.text;
+      edit.setAttribute('aria-label', '할 일 수정');
+
+      let finished = false;
+      function finish(keep) {
+        if (finished) return;
+        finished = true;
+        const value = edit.value.trim();
+        if (keep && value) todo.text = value;
+        update();
+      }
+
+      edit.addEventListener('keydown', (e) => {
+        if (e.isComposing) return; // 한글 조합 중의 Enter는 무시
+        if (e.key === 'Enter') finish(true);
+        if (e.key === 'Escape') finish(false);
+      });
+      edit.addEventListener('blur', () => finish(true));
+
+      textElement.replaceWith(edit);
+      edit.focus();
+      edit.select();
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      todos.push({ id: Date.now(), text, category: select.value, done: false });
+      input.value = '';
+      input.focus();
+      update();
+    });
+
+    filters.addEventListener('click', (e) => {
+      const button = e.target.closest('button');
+      if (!button) return;
+      filter = button.dataset.filter;
+      render();
+    });
+
+    render();
   </script>
 </body>
 </html>
