@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>할일관리앱</title>
+</head>
+<body>
+  <main>
+    <h1>할 일</h1>
+
+    <form id="add-form">
+      <input id="todo-input" type="text" placeholder="할 일을 입력하세요" aria-label="할 일">
+      <select id="category-select" aria-label="카테고리">
+        <option value="업무">업무</option>
+        <option value="개인">개인</option>
+        <option value="공부">공부</option>
+      </select>
+      <button type="submit">추가</button>
+    </form>
+
+    <nav id="filters" aria-label="카테고리 필터">
+      <button type="button" data-filter="전체">전체</button>
+      <button type="button" data-filter="업무">업무</button>
+      <button type="button" data-filter="개인">개인</button>
+      <button type="button" data-filter="공부">공부</button>
+    </nav>
+
+    <section id="progress" aria-label="진행률">
+      <p id="progress-total">0/0 완료(0%)</p>
+      <p id="progress-category">업무 0 · 개인 0 · 공부 0</p>
+    </section>
+
+    <ul id="todo-list" aria-label="할 일 목록"></ul>
+  </main>
+
+  <script>
+    // 2단계에서 기능을 넣는다. 지금은 Enter/[추가]로 페이지가 새로고침되지 않게만 막는다.
+    document.getElementById('add-form').addEventListener('submit', (e) => e.preventDefault());
+  </script>
+</body>
+</html>
